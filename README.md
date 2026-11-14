@@ -49,13 +49,13 @@ Any plain-text file also works. It must be real text (`.txt`, `.csv`, `.log`, `.
 **4. Check that everything works**
 
 ```
-python -m pytest              # 46 tests should pass
+python -m pytest              # 47 tests should pass
 python -m pwc gui             # opens the desktop app
 ```
 
 In the GUI: **Run** tab -> *Browse...* -> choose your file -> *Run comparison*. Then look at the
-**Results** and **Timeline** tabs. Use the **Benchmarks** tab to test several worker counts, and the
-**Amdahl** tab for the fitted speedup limit. Use a file of at least ~16 MB: on tiny files the Pool
+**Results** and **Timeline** tabs. To test several worker counts and fit Amdahl's law use the CLI
+(`python -m pwc bench ...`, see below). Use a file of at least ~16 MB: on tiny files the Pool
 is slower than a single process because starting the workers costs more than the counting.
 
 Troubleshooting:
@@ -71,7 +71,7 @@ python -m pwc gui                                   # desktop app
 python -m pwc gen data/corpus.txt --size-mb 100     # synthetic Zipf corpus
 python -m pwc count data/corpus.txt --workers 4     # sequential vs parallel
 python -m pwc bench data/corpus.txt --workers 1,2,4,8 --repeats 3 --out results
-python -m pytest                                    # 46 tests
+python -m pytest                                    # 47 tests
 ```
 
 ## How it works
@@ -126,7 +126,7 @@ Fitted `s = 0.194` (limit 5.2x). Your numbers will differ; regenerate with `pwc 
 |---|---|---|
 | A | `core.py`, `gen.py` | Run, Results |
 | B | `engine.py` | Timeline |
-| C | `analysis.py`, `plots.py`, `bench.py`, `cli.py` | Benchmarks, Amdahl |
+| C | `analysis.py`, `plots.py`, `bench.py`, `cli.py` | (CLI `bench`; no GUI tab) |
 
 ## Windows note
 Windows uses the `spawn` start method: workers are top-level picklable functions and the

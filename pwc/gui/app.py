@@ -5,7 +5,7 @@ import sys
 
 from PySide6.QtWidgets import QApplication, QMainWindow, QTabWidget
 
-from .tabs import AmdahlTab, BenchmarksTab, ResultsTab, RunTab, TimelineTab
+from .tabs import ResultsTab, RunTab, TimelineTab
 from .worker import TaskThread
 
 STYLE = """
@@ -44,16 +44,12 @@ class MainWindow(QMainWindow):
         self.run_tab = RunTab(self)
         self.results_tab = ResultsTab()
         self.timeline_tab = TimelineTab()
-        self.bench_tab = BenchmarksTab(self)
-        self.amdahl_tab = AmdahlTab()
         for tab, name in ((self.run_tab, "Run"), (self.results_tab, "Results"),
-                          (self.timeline_tab, "Timeline"), (self.bench_tab, "Benchmarks"),
-                          (self.amdahl_tab, "Amdahl")):
+                          (self.timeline_tab, "Timeline")):
             self.tabs.addTab(tab, name)
         self.setCentralWidget(self.tabs)
 
         self.run_tab.compared.connect(self._on_compared)
-        self.bench_tab.benchmarked.connect(self._on_benchmarked)
         self.statusBar().showMessage("Ready")
 
     # -- task management (one background task at a time) -------------------
@@ -87,7 +83,6 @@ class MainWindow(QMainWindow):
 
     def _set_busy(self, busy: bool) -> None:
         self.run_tab.set_busy(busy)
-        self.bench_tab.set_busy(busy)
 
     def _on_thread_finished(self) -> None:
         t, self._thread = self._thread, None
@@ -98,12 +93,10 @@ class MainWindow(QMainWindow):
     def _on_failed(self, msg: str) -> None:
         self.run_tab.set_error(msg)
         self.run_tab.status.setText("Failed.")
-        self.bench_tab.status.setText(f"Failed: {msg}")
         self.statusBar().showMessage(f"Error: {msg}")
 
     def _on_cancelled(self) -> None:
         self.run_tab.status.setText("Cancelled.")
-        self.bench_tab.status.setText("Cancelled.")
         self.statusBar().showMessage("Cancelled")
 
     def _on_compared(self, seq, par) -> None:
@@ -114,11 +107,6 @@ class MainWindow(QMainWindow):
             f"Sequential {seq.timings['total']:.2f}s vs parallel {par.timings['total']:.2f}s "
             f"({seq.timings['total'] / par.timings['total']:.2f}x)")
         self.tabs.setCurrentWidget(self.results_tab)
-
-    def _on_benchmarked(self, rows) -> None:
-        self.amdahl_tab.show_rows(rows)
-        self.statusBar().showMessage("Benchmark complete")
-        self.tabs.setCurrentWidget(self.amdahl_tab)
 
     def closeEvent(self, event) -> None:
         if self._thread is not None:

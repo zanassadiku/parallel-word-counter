@@ -1,7 +1,6 @@
-"""The five tabs of the main window: Run, Results, Timeline, Benchmarks, Amdahl."""
+"""The three tabs of the main window: Run, Results, Timeline."""
 from __future__ import annotations
 
-import argparse
 import csv
 import os
 
@@ -12,12 +11,10 @@ from PySide6.QtWidgets import (
     QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
-from ..analysis import amdahl_limit, amdahl_speedup, fit_amdahl, worker_stats
-from ..bench import write_csv
-from ..cli import _parse_workers
-from ..plots import phases_figure, speedup_figure, timeline_figure
+from ..analysis import worker_stats
+from ..plots import timeline_figure
 from .charts import FigureView
-from .worker import bench_task, compare_task, gen_task
+from .worker import compare_task, gen_task
 
 CPUS = os.cpu_count() or 2
 STRATEGY_LABELS = {
@@ -304,143 +301,3 @@ class TimelineTab(QWidget):
             f"worker utilization during map phase: {st['utilization']:.0%}. "
             f"Gaps are idle time (waiting for tasks or the parent).")
         self.chart.set_figure(timeline_figure(par))
-
-
-# --------------------------------------------------------------------------
-class BenchmarksTab(QWidget):
-    benchmarked = Signal(object)  # list[dict]
-
-    def __init__(self, host):
-        super().__init__()
-        self.host = host
-        self.rows: list[dict] = []
-        lay = QVBoxLayout(self)
-        row = QHBoxLayout()
-        row.addWidget(QLabel("Worker counts:"))
-        default = sorted({1, 2, 4, 8, CPUS // 2, CPUS} & set(range(1, CPUS + 1)))
-        self.workers = QLineEdit(",".join(map(str, default)))
-        self.workers.setMaximumWidth(220)
-        row.addWidget(self.workers)
-        row.addWidget(QLabel("Repeats:"))
-        self.repeats = _spin(1, 20, 3)
-        row.addWidget(self.repeats)
-        self.run_btn = QPushButton("Run benchmark")
-        self.run_btn.setObjectName("primary")
-        self.cancel_btn = QPushButton("Cancel")
-        self.cancel_btn.setEnabled(False)
-        self.csv_btn = QPushButton("Export CSV…")
-        self.png_btn = QPushButton("Export charts…")
-        self.csv_btn.setEnabled(False)
-        self.png_btn.setEnabled(False)
-        for b in (self.run_btn, self.cancel_btn, self.csv_btn, self.png_btn):
-            row.addWidget(b)
-        row.addStretch(1)
-        lay.addLayout(row)
-        self.status = QLabel("Uses the file and settings from the Run tab. Modes run one after "
-                             "another (never concurrently) and the median of the repeats is reported.")
-        self.status.setWordWrap(True)
-        lay.addWidget(self.status)
-        self.table = _table(["Workers", "Sequential (s)", "Parallel (s)", "Speedup",
-                             "Efficiency", "Startup (s)", "Map (s)", "Merge (s)"])
-        lay.addWidget(self.table, 1)
-        self.chart = FigureView("Run a benchmark to see where parallel time goes")
-        lay.addWidget(self.chart, 1)
-        self.run_btn.clicked.connect(self.start)
-        self.cancel_btn.clicked.connect(host.cancel_task)
-        self.csv_btn.clicked.connect(self._export_csv)
-        self.png_btn.clicked.connect(self._export_png)
-
-    def set_busy(self, busy: bool) -> None:
-        self.run_btn.setEnabled(not busy)
-        self.cancel_btn.setEnabled(busy)
-
-    def start(self) -> None:
-        p = self.host.run_tab.params()
-        if p is None:
-            self.status.setText("Choose an input file on the Run tab first.")
-            return
-        try:
-            ws = _parse_workers(self.workers.text())
-        except argparse.ArgumentTypeError as e:
-            self.status.setText(f"Invalid worker counts: {e}")
-            return
-        self.table.setRowCount(0)
-        self.rows = []
-        fn = bench_task(p["path"], ws, self.repeats.value(), p["cpw"], p["strategy"])
-        self.status.setText("Benchmarking… (rows appear as each worker count finishes)")
-        self.host.start_task(fn, self._on_progress, self._on_done)
-
-    def _on_progress(self, msg) -> None:
-        kind, row = msg
-        if kind != "row":
-            return
-        self.rows.append(row)
-        i = self.table.rowCount()
-        self.table.insertRow(i)
-        vals = [row["workers"], f"{row['t_seq']:.3f}", f"{row['t_par']:.3f}",
-                f"{row['speedup']:.2f}×", f"{row['efficiency']:.0%}",
-                f"{row['startup']:.3f}", f"{row['map']:.3f}", f"{row['merge']:.3f}"]
-        for c, v in enumerate(vals):
-            self.table.setItem(i, c, _item(v))
-
-    def _on_done(self, rows) -> None:
-        self.rows = rows
-        self.status.setText("Benchmark complete — see the Amdahl tab for the model fit.")
-        self.chart.set_figure(phases_figure(rows))
-        self.csv_btn.setEnabled(True)
-        self.png_btn.setEnabled(True)
-        self.benchmarked.emit(rows)
-
-    def _export_csv(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(self, "Export benchmark", "benchmark.csv", "CSV (*.csv)")
-        if path:
-            write_csv(self.rows, path)
-
-    def _export_png(self) -> None:
-        folder = QFileDialog.getExistingDirectory(self, "Save charts into folder")
-        if not folder:
-            return
-        s = fit_amdahl([r["workers"] for r in self.rows], [r["speedup"] for r in self.rows])
-        speedup_figure(self.rows, s).savefig(os.path.join(folder, "speedup.png"), dpi=150)
-        phases_figure(self.rows).savefig(os.path.join(folder, "phases.png"), dpi=150)
-
-
-# --------------------------------------------------------------------------
-class AmdahlTab(QWidget):
-    def __init__(self):
-        super().__init__()
-        self._s = None
-        lay = QVBoxLayout(self)
-        self.info = QLabel("Run a benchmark (Benchmarks tab) to fit Amdahl's law.")
-        self.info.setTextFormat(Qt.RichText)
-        self.info.setWordWrap(True)
-        lay.addWidget(self.info)
-        self.chart = FigureView("No benchmark yet")
-        lay.addWidget(self.chart, 1)
-        row = QHBoxLayout()
-        row.addWidget(QLabel("What-if: predicted speedup with"))
-        self.p = _spin(1, 4096, 16)
-        row.addWidget(self.p)
-        row.addWidget(QLabel("workers →"))
-        self.pred = QLabel("–")
-        row.addWidget(self.pred)
-        row.addStretch(1)
-        lay.addLayout(row)
-        self.p.valueChanged.connect(self._predict)
-
-    def show_rows(self, rows) -> None:
-        ps = [r["workers"] for r in rows]
-        self._s = fit_amdahl(ps, [r["speedup"] for r in rows])
-        lim = amdahl_limit(self._s)
-        self.info.setText(
-            f"<b>Fitted serial fraction s = {self._s:.3f}</b> → theoretical speedup limit "
-            f"{'∞' if lim == float('inf') else f'{lim:.1f}×'}.<br>"
-            f"Amdahl: S(p) = 1 / (s + (1−s)/p). The serial part here is planning, pool startup, "
-            f"merging and any I/O that does not scale; deviations below the curve at high p come "
-            f"from process overhead, pickling, memory bandwidth and sharing physical cores.")
-        self.chart.set_figure(speedup_figure(rows, self._s))
-        self._predict()
-
-    def _predict(self) -> None:
-        if self._s is not None:
-            self.pred.setText(f"{float(amdahl_speedup(self._s, self.p.value())):.2f}×")

@@ -10,7 +10,6 @@ import threading
 
 from PySide6.QtCore import QThread, Signal
 
-from ..bench import run_benchmark
 from ..engine import CancelledError, EngineError, run_parallel, run_sequential
 from ..gen import generate_corpus
 
@@ -51,14 +50,6 @@ def compare_task(path, workers, chunks_per_worker, strategy):
         par = run_parallel(path, workers, chunks_per_worker, strategy,
                            on_progress=lambda e: emit(("par", e)), cancel_event=cancel)
         return seq, par
-    return fn
-
-
-def bench_task(path, worker_counts, repeats, chunks_per_worker, strategy):
-    def fn(emit, cancel):
-        emit(("phase", "benchmark"))
-        return run_benchmark(path, worker_counts, repeats, chunks_per_worker, strategy,
-                             on_row=lambda r: emit(("row", r)), cancel_event=cancel)
     return fn
 
 

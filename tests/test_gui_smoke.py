@@ -61,13 +61,12 @@ def test_main_window_full_flow(qtbot, corpus):
     assert win.timeline_tab.chart.figure is not None
     assert win.run_tab._bars  # per-worker bars were created
 
-    win.bench_tab.workers.setText("1,2")
-    win.bench_tab.repeats.setValue(1)
-    with qtbot.waitSignal(win.bench_tab.benchmarked, timeout=120000):
-        win.bench_tab.start()
-    qtbot.waitUntil(lambda: not win.is_busy, timeout=30000)
-    assert win.bench_tab.table.rowCount() == 2
-    assert "serial fraction" in win.amdahl_tab.info.text()
+
+def test_main_window_has_only_run_results_timeline_tabs(qtbot):
+    win = MainWindow()
+    qtbot.addWidget(win)
+    names = [win.tabs.tabText(i) for i in range(win.tabs.count())]
+    assert names == ["Run", "Results", "Timeline"]
 
 
 def test_main_window_missing_file_shows_error(qtbot):
