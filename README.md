@@ -54,8 +54,7 @@ python -m pwc gui             # opens the desktop app
 ```
 
 In the GUI: **Run** tab -> *Browse...* -> choose your file -> *Run comparison*. Then look at the
-**Results** and **Timeline** tabs. To test several worker counts and fit Amdahl's law use the CLI
-(`python -m pwc bench ...`, see below). Use a file of at least ~16 MB: on tiny files the Pool
+**Results** and **Timeline** tabs. Use a file of at least ~16 MB: on tiny files the Pool
 is slower than a single process because starting the workers costs more than the counting.
 
 Troubleshooting:
