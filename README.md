@@ -2,8 +2,8 @@
 
 Split a large text file into chunks, count word frequencies in parallel with
 `multiprocessing.Pool`, merge the partial results, and compare the runtime against
-single-process execution. Includes a CLI, a benchmark suite with Amdahl's-law analysis,
-and a PySide6 desktop GUI. (Advanced Programming — Concurrency & Parallelism.)
+single-process execution. Includes a CLI and a PySide6 desktop GUI with per-worker timeline.
+(Advanced Programming — Concurrency & Parallelism.)
 
 ## Setup (first time)
 
@@ -49,7 +49,7 @@ Any plain-text file also works. It must be real text (`.txt`, `.csv`, `.log`, `.
 **4. Check that everything works**
 
 ```
-python -m pytest              # 47 tests should pass
+python -m pytest              # 40 tests should pass
 python -m pwc gui             # opens the desktop app
 ```
 
@@ -70,8 +70,7 @@ pip install -r requirements.txt
 python -m pwc gui                                   # desktop app
 python -m pwc gen data/corpus.txt --size-mb 100     # synthetic Zipf corpus
 python -m pwc count data/corpus.txt --workers 4     # sequential vs parallel
-python -m pwc bench data/corpus.txt --workers 1,2,4,8 --repeats 3 --out results
-python -m pytest                                    # 47 tests
+python -m pytest                                    # 40 tests
 ```
 
 ## How it works
@@ -82,8 +81,7 @@ python -m pytest                                    # 47 tests
    each worker opens the file, reads its own range in 64 KiB blocks and returns a `Counter`.
    Almost nothing is pickled on the way in.
 3. **Merge**: partial `Counter`s are merged in the parent as they arrive.
-4. **Verify**: parallel counts must equal sequential counts (asserted in every benchmark,
-   shown in the CLI and the GUI).
+4. **Verify**: parallel counts must equal sequential counts (shown in the CLI and the GUI).
 
 `strategy="parent_reads"` is the alternative design (the parent reads and pickles each chunk) used
 to measure data-passing overhead. Measured result: **no significant difference** from byte-range
@@ -95,18 +93,8 @@ plus a `(chunk, pid, t_start, t_end)` span per chunk for the worker timeline.
 
 ## Analysis
 
-`speedup S = T1/Tp`, `efficiency E = S/p`. `analysis.fit_amdahl` least-squares-fits
-`S(p) = 1/(s + (1-s)/p)` to the measurements and returns the serial fraction `s`
-(limit `1/s`). `worker_stats` reports load imbalance and utilization.
-
-Example (105 MB corpus, Intel i7-1255U laptop: 2 performance + 8 efficiency cores, 12 threads;
-median of 5 interleaved rounds after a warm-up round; sequential baseline 5.69 s):
-
-| workers | 1 | 2 | 4 | 6 | 8 | 10 | 12 |
-|---|---|---|---|---|---|---|---|
-| speedup | 1.01 | 1.89 | 2.61 | 3.09 | 3.56 | 3.69 | 3.60 |
-
-Fitted `s = 0.194` (limit 5.2x). Your numbers will differ; regenerate with `pwc bench`.
+`speedup S = T1/Tp`, `efficiency E = S/p` (shown by `pwc count` and the Results tab).
+`analysis.worker_stats` reports load imbalance and utilization (shown in the Timeline tab).
 
 ### Things worth discussing in the report
 - **Small inputs lose.** On an 8 MB file the Pool is *slower* than sequential: process
@@ -126,7 +114,7 @@ Fitted `s = 0.194` (limit 5.2x). Your numbers will differ; regenerate with `pwc 
 |---|---|---|
 | A | `core.py`, `gen.py` | Run, Results |
 | B | `engine.py` | Timeline |
-| C | `analysis.py`, `plots.py`, `bench.py`, `cli.py` | (CLI `bench`; no GUI tab) |
+| C | `analysis.py`, `plots.py`, `cli.py` | (CLI) |
 
 ## Windows note
 Windows uses the `spawn` start method: workers are top-level picklable functions and the
