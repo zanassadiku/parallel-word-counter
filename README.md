@@ -119,16 +119,3 @@ plus a `(chunk, pid, t_start, t_end)` span per chunk for the worker timeline.
 Windows uses the `spawn` start method: workers are top-level picklable functions and the
 entry point is guarded (`__main__` + `freeze_support()`). In the GUI the Pool lives inside a
 `QThread`; progress reaches the UI by Qt signals and *Cancel* terminates the pool.
-
-## Deliverables (report + slides)
-`deliverables/` holds the Albanian report (`Dokumentimi_...docx`), the slides (`Sllajdet_...pptx`),
-all figures and `data/results.json`. Rebuild them from fresh measurements:
-
-```
-set PWC_DATA=C:\path\outside\onedrive        # corpora location
-set PWC_COOLDOWN=100
-python tools/run_experiments.py                # e1..e8 -> deliverables/data/results.json (e8 pins cores: Windows only)
-python tools/make_figures.py                   # -> deliverables/figures/*.png
-python tools/make_figures2.py                  # concept/sequence diagrams + new experiments
-node tools/build_report.js && node tools/build_slides.js   # needs: npm i docx pptxgenjs
-```

@@ -5,3 +5,7 @@ results/
 .coverage
 .venv/
 node_modules/
+
+# report, slides, figures and their build scripts (kept locally, not in git)
+deliverables/
+tools/
