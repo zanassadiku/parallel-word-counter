@@ -7,8 +7,7 @@ single-process execution. Includes a CLI and a PySide6 desktop GUI with per-work
 
 ## Setup (first time)
 
-Requirements: **Python 3.10 or newer** (developed on 3.12) and **git**. Node.js is only needed
-if you want to rebuild the report and slides (see the last section).
+Requirements: **Python 3.10 or newer** (developed on 3.12) and **git**.
 
 **1. Get the code**
 
@@ -104,8 +103,8 @@ plus a `(chunk, pid, t_start, t_end)` span per chunk for the worker timeline.
   super-linear speedup (4× on 2 workers). Both modes now share the same streaming inner loop.
 - **Byte-range vs parent-reads** made no measurable difference: the hypothesis "byte-range is faster" was not confirmed.
 - **Measure carefully on laptops.** CPU speed changes with temperature and power source; keep corpora
-  outside OneDrive, run in the foreground, plugged in, and use `tools/run_experiments.py` (interleaved
-  rounds, discarded warm-up, optional `PWC_COOLDOWN` seconds) instead of single timings.
+  outside OneDrive, run in the foreground, plugged in, and repeat each measurement several times
+  instead of trusting a single timing.
 
 ## Team split
 
