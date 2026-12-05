@@ -1,7 +1,6 @@
 """The three tabs of the main window: Run, Results, Timeline."""
 from __future__ import annotations
 
-import csv
 import os
 
 from PySide6.QtCore import Qt, Signal
@@ -228,16 +227,12 @@ class ResultsTab(QWidget):
         row = QHBoxLayout()
         row.addWidget(QLabel("Top N words:"))
         self.top_n = _spin(5, 1000, 20)
-        self.export_btn = QPushButton("Export counts to CSV…")
-        self.export_btn.setEnabled(False)
         row.addWidget(self.top_n)
         row.addStretch(1)
-        row.addWidget(self.export_btn)
         lay.addLayout(row)
         self.table = _table(["Rank", "Word", "Count", "Share"])
         lay.addWidget(self.table, 1)
         self.top_n.valueChanged.connect(self._fill)
-        self.export_btn.clicked.connect(self._export)
 
     def show_results(self, seq, par) -> None:
         same = seq.counts == par.counts
@@ -257,7 +252,6 @@ class ResultsTab(QWidget):
             f"map {t['map']:.3f}s · merge {t['merge']:.3f}s</p>"
             f"<p>{sum(par.counts.values()):,} words, {len(par.counts):,} distinct. {badge}</p>")
         self._counts = par.counts
-        self.export_btn.setEnabled(True)
         self._fill()
 
     def _fill(self) -> None:
@@ -271,15 +265,6 @@ class ResultsTab(QWidget):
             self.table.setItem(i, 1, _item(w, False))
             self.table.setItem(i, 2, _item(f"{n:,}"))
             self.table.setItem(i, 3, _item(f"{n / total:.2%}"))
-
-    def _export(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(self, "Export counts", "word_counts.csv", "CSV (*.csv)")
-        if not path:
-            return
-        with open(path, "w", newline="", encoding="utf-8") as f:
-            w = csv.writer(f)
-            w.writerow(["word", "count"])
-            w.writerows(self._counts.most_common())
 
 
 # --------------------------------------------------------------------------

@@ -45,10 +45,9 @@ Any plain-text file also works. It must be real text (`.txt`, `.csv`, `.log`, `.
 `.docx` or PDF: those are compressed binary formats and would be counted as random junk. In Word use
 *Save As -> Plain Text*.
 
-**4. Check that everything works**
+**4. Open the app**
 
 ```
-python -m pytest              # 40 tests should pass
 python -m pwc gui             # opens the desktop app
 ```
 
@@ -68,7 +67,6 @@ pip install -r requirements.txt
 python -m pwc gui                                   # desktop app
 python -m pwc gen data/corpus.txt --size-mb 100     # synthetic Zipf corpus
 python -m pwc count data/corpus.txt --workers 4     # sequential vs parallel
-python -m pytest                                    # 40 tests
 ```
 
 ## How it works
